@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from collections import defaultdict
+from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any, Sequence
 
@@ -21,6 +23,44 @@ class AblationResult:
     attribution_ratio: float       # |score_delta| / (activation_drift + eps)
     per_item_deltas: dict[str, float]
     meta: dict[str, Any]
+
+
+def summarize_deltas_by_stratum(
+    per_item_deltas: Mapping[str, float],
+    strata_by_item: Mapping[str, str] | None = None,
+) -> dict[str, dict[str, float | int]]:
+    grouped: dict[str, list[float]] = defaultdict(list)
+    for item_id, delta in per_item_deltas.items():
+        stratum = (strata_by_item or {}).get(item_id) or "unstratified"
+        grouped[stratum].append(float(delta))
+    return {
+        stratum: {
+            "n_items": len(deltas),
+            "mean_score_delta": float(np.mean(deltas)),
+        }
+        for stratum, deltas in sorted(grouped.items())
+    }
+
+
+def serialize_ablation_result(
+    result: AblationResult,
+    strata_by_item: Mapping[str, str] | None = None,
+) -> dict[str, Any]:
+    return {
+        "intervention_id": result.intervention_id,
+        "target": result.target,
+        "kind": result.kind,
+        "mean_score_baseline": result.mean_score_baseline,
+        "mean_score_ablated": result.mean_score_ablated,
+        "mean_score_delta": result.mean_score_delta,
+        "mean_activation_drift": result.mean_activation_drift,
+        "attribution_ratio": result.attribution_ratio,
+        "per_item_deltas": result.per_item_deltas,
+        "stratum_summaries": summarize_deltas_by_stratum(
+            result.per_item_deltas,
+            strata_by_item,
+        ),
+    }
 
 
 def _cosine_distance(a: np.ndarray, b: np.ndarray) -> float:
@@ -130,6 +170,6 @@ def run_ablation_sweep(
             )
         )
 
-    # Highest causal impact per unit of activation drift first.
+    # Highest attribution ratio first.
     results.sort(key=lambda r: (-r.attribution_ratio, r.mean_score_delta))
     return results

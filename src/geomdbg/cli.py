@@ -10,12 +10,18 @@ import sys
 from pathlib import Path
 
 from .adapters.hf_torch import HuggingFaceTorchAdapter
-from .diff import GateThresholds, diff_runs
+from .diff import GateThresholds, diff_runs, load_threshold_overrides
 from .diff_report import render_json_report, render_markdown_report, summarize_diffs
-from .probes.ablation import build_subspace_interventions, run_ablation_sweep
+from .probes.ablation import (
+    build_subspace_interventions,
+    run_ablation_sweep,
+    serialize_ablation_result,
+)
 from .probes.subspaces import IncrementalSubspaceSketch
+from .provenance import build_run_manifest, compatibility_warnings, sha256_file
 from .runner import capture_and_write
 from .store.reader import TraceReader
+from .store.schema import SCHEMA_VERSION
 from .store.writer import TraceWriter
 
 
@@ -30,13 +36,27 @@ def _load_prompts(path: Path) -> list[tuple[str, str]]:
 
 
 def _load_pairs(path: Path) -> list[tuple[str, str, str]]:
+    pairs, _ = _load_pairs_with_strata(path)
+    return pairs
+
+
+def _load_pairs_with_strata(
+    path: Path,
+) -> tuple[list[tuple[str, str, str]], dict[str, str]]:
     rows: list[tuple[str, str, str]] = []
+    strata: dict[str, str] = {}
     for line in path.read_text(encoding="utf-8").splitlines():
         if not line.strip():
             continue
         obj = json.loads(line)
-        rows.append((str(obj["item_id"]), str(obj["prompt"]), str(obj["completion"])))
-    return rows
+        item_id = str(obj["item_id"])
+        rows.append((item_id, str(obj["prompt"]), str(obj["completion"])))
+        stratum = obj.get("stratum")
+        if stratum is not None:
+            if not isinstance(stratum, str) or not stratum.strip():
+                raise ValueError(f"stratum for item {item_id!r} must be a non-empty string")
+            strata[item_id] = stratum.strip()
+    return rows, strata
 
 
 def _make_run_id(model_id: str, targets: list[str], mode: str, salt: str = "") -> str:
@@ -44,7 +64,11 @@ def _make_run_id(model_id: str, targets: list[str], mode: str, salt: str = "") -
     return "sha256:" + hashlib.sha256(payload.encode("utf-8")).hexdigest()[:16]
 
 
-def _load_hf_model_and_tokenizer(model_id: str, dtype: str):
+def _load_hf_model_and_tokenizer(
+    model_id: str,
+    dtype: str,
+    revision: str | None = None,
+):
     import torch
     from transformers import AutoModelForCausalLM, AutoTokenizer
 
@@ -54,22 +78,42 @@ def _load_hf_model_and_tokenizer(model_id: str, dtype: str):
         "bfloat16": torch.bfloat16,
     }
     torch_dtype = dtype_map.get(dtype, torch.float32)
-    tokenizer = AutoTokenizer.from_pretrained(model_id)
+    load_kwargs = {"revision": revision} if revision is not None else {}
+    tokenizer = AutoTokenizer.from_pretrained(model_id, **load_kwargs)
     if tokenizer.pad_token_id is None and tokenizer.eos_token_id is not None:
         tokenizer.pad_token = tokenizer.eos_token
-    model = AutoModelForCausalLM.from_pretrained(model_id, torch_dtype=torch_dtype, device_map="auto")
+    model = AutoModelForCausalLM.from_pretrained(
+        model_id,
+        torch_dtype=torch_dtype,
+        device_map="auto",
+        **load_kwargs,
+    )
     return model, tokenizer
 
 
 def cmd_probe(args: argparse.Namespace) -> int:
-    prompts = _load_prompts(Path(args.prompts))
+    prompts_path = Path(args.prompts)
+    prompts = _load_prompts(prompts_path)
     targets = [t.strip() for t in args.targets.split(",") if t.strip()]
     run_id = args.run_id or _make_run_id(args.model, targets, args.mode, salt=args.out)
 
-    model, tokenizer = _load_hf_model_and_tokenizer(args.model, args.dtype)
+    model, tokenizer = _load_hf_model_and_tokenizer(args.model, args.dtype, args.revision)
     adapter = HuggingFaceTorchAdapter(model=model, tokenizer=tokenizer, run_id=run_id, max_length=args.max_length)
 
-    manifest = {"model": args.model, "dtype": args.dtype, "targets": targets, "mode": args.mode}
+    import torch
+
+    manifest = build_run_manifest(
+        model_id=args.model,
+        model=model,
+        tokenizer=tokenizer,
+        max_length=args.max_length,
+        dtype=args.dtype,
+        targets=targets,
+        capture_mode=args.mode,
+        prompts_sha256=sha256_file(prompts_path),
+        torch_version=str(torch.__version__),
+        requested_revision=args.revision,
+    )
     with TraceWriter(args.out, run_id=run_id, manifest=manifest) as writer:
         capture_and_write(
             adapter=adapter,
@@ -84,12 +128,13 @@ def cmd_probe(args: argparse.Namespace) -> int:
 
 
 def cmd_ablate(args: argparse.Namespace) -> int:
-    pairs = _load_pairs(Path(args.pairs))
+    pairs_path = Path(args.pairs)
+    pairs, strata_by_item = _load_pairs_with_strata(pairs_path)
     targets = [t.strip() for t in args.targets.split(",") if t.strip()]
     ranks = [int(r) for r in args.ranks.split(",") if r.strip()]
     run_id = args.run_id or _make_run_id(args.model, targets, args.mode, salt="ablate")
 
-    model, tokenizer = _load_hf_model_and_tokenizer(args.model, args.dtype)
+    model, tokenizer = _load_hf_model_and_tokenizer(args.model, args.dtype, args.revision)
     adapter = HuggingFaceTorchAdapter(model=model, tokenizer=tokenizer, run_id=run_id, max_length=args.max_length)
 
     prompts = [(item_id, prompt) for item_id, prompt, _ in pairs]
@@ -107,21 +152,31 @@ def cmd_ablate(args: argparse.Namespace) -> int:
 
     out_path = Path(args.out)
     out_path.parent.mkdir(parents=True, exist_ok=True)
-    payload = [
-        {
-            "intervention_id": r.intervention_id,
-            "target": r.target,
-            "kind": r.kind,
-            "mean_score_baseline": r.mean_score_baseline,
-            "mean_score_ablated": r.mean_score_ablated,
-            "mean_score_delta": r.mean_score_delta,
-            "mean_activation_drift": r.mean_activation_drift,
-            "attribution_ratio": r.attribution_ratio,
-            "per_item_deltas": r.per_item_deltas,
-        }
-        for r in results
-    ]
+    import torch
+
+    manifest = build_run_manifest(
+        model_id=args.model,
+        model=model,
+        tokenizer=tokenizer,
+        max_length=args.max_length,
+        dtype=args.dtype,
+        targets=targets,
+        capture_mode=args.mode,
+        prompts_sha256=sha256_file(pairs_path),
+        torch_version=str(torch.__version__),
+        requested_revision=args.revision,
+    )
+    payload = [serialize_ablation_result(result, strata_by_item) for result in results]
     out_path.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+    manifest_path = out_path.with_name(f"{out_path.stem}.manifest.json")
+    manifest_path.write_text(
+        json.dumps(
+            {"schema_version": SCHEMA_VERSION, "run_id": run_id, **manifest},
+            indent=2,
+            sort_keys=True,
+        ),
+        encoding="utf-8",
+    )
     return 0
 
 
@@ -131,18 +186,42 @@ def cmd_diff(args: argparse.Namespace) -> int:
         max_norm_ratio_deviation=args.max_norm_dev,
         max_task_drop=args.max_task_drop,
     )
+    threshold_overrides = (
+        load_threshold_overrides(args.thresholds_file)
+        if args.thresholds_file
+        else None
+    )
     with TraceReader(args.ref) as r_ref, TraceReader(args.cand) as r_cand:
+        ref_manifest = r_ref.read_manifest()
+        cand_manifest = r_cand.read_manifest()
+        run_warnings = compatibility_warnings(ref_manifest, cand_manifest)
+        if run_warnings and not args.allow_mismatch:
+            for warning in run_warnings:
+                print(f"warning: run compatibility: {warning}", file=sys.stderr)
         diffs = diff_runs(
             r_ref,
             r_cand,
             thresholds=thresholds,
             compute_tensor_drift=not args.no_tensor_drift,
+            threshold_overrides=threshold_overrides,
         )
 
     if args.format == "json":
-        report = render_json_report(diffs, top_k=args.top_k)
+        report = render_json_report(
+            diffs,
+            top_k=args.top_k,
+            compatibility_warnings=run_warnings,
+            allow_mismatch=args.allow_mismatch,
+        )
     else:
-        report = render_markdown_report(diffs, ref_run=args.ref, cand_run=args.cand, top_k=args.top_k)
+        report = render_markdown_report(
+            diffs,
+            ref_run=args.ref,
+            cand_run=args.cand,
+            top_k=args.top_k,
+            compatibility_warnings=run_warnings,
+            allow_mismatch=args.allow_mismatch,
+        )
 
     if args.out:
         Path(args.out).write_text(report, encoding="utf-8")
@@ -150,7 +229,8 @@ def cmd_diff(args: argparse.Namespace) -> int:
         print(report)
 
     summary = summarize_diffs(diffs)
-    return 0 if (summary.passed or not args.strict) else 1
+    compatibility_failed = bool(run_warnings and not args.allow_mismatch)
+    return 0 if (not args.strict or (summary.passed and not compatibility_failed)) else 1
 
 
 def cmd_ui(args: argparse.Namespace) -> int:
@@ -183,6 +263,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_probe.add_argument("--mode", default="pooled_mean", choices=["pooled_mean", "last_token", "full_seq"])
     p_probe.add_argument("--pass-kind", default="baseline", choices=["baseline", "intervention", "reference"])
     p_probe.add_argument("--max-length", type=int, default=512)
+    p_probe.add_argument("--revision", default=None, help="Optional Hugging Face model/tokenizer revision")
     p_probe.add_argument("--run-id", default=None)
     p_probe.add_argument("--no-tensors", action="store_true")
     p_probe.set_defaults(func=cmd_probe)
@@ -196,6 +277,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_ablate.add_argument("--dtype", default="float32", choices=["float32", "float16", "bfloat16"])
     p_ablate.add_argument("--mode", default="pooled_mean", choices=["pooled_mean", "last_token", "full_seq"])
     p_ablate.add_argument("--max-length", type=int, default=512)
+    p_ablate.add_argument("--revision", default=None, help="Optional Hugging Face model/tokenizer revision")
     p_ablate.add_argument("--run-id", default=None)
     p_ablate.set_defaults(func=cmd_ablate)
 
@@ -208,7 +290,17 @@ def build_parser() -> argparse.ArgumentParser:
     p_diff.add_argument("--max-norm-dev", type=float, default=0.15)
     p_diff.add_argument("--max-task-drop", type=float, default=0.05)
     p_diff.add_argument("--no-tensor-drift", action="store_true")
-    p_diff.add_argument("--strict", action="store_true", help="Exit 1 if any gate flags trigger")
+    p_diff.add_argument("--thresholds-file", default=None, help="JSON file with per-target threshold overrides")
+    p_diff.add_argument(
+        "--allow-mismatch",
+        action="store_true",
+        help="Allow comparisons with incompatible run metadata",
+    )
+    p_diff.add_argument(
+        "--strict",
+        action="store_true",
+        help="Exit 1 if gate flags or unallowed compatibility mismatches are present",
+    )
     p_diff.add_argument("--out", default=None)
     p_diff.set_defaults(func=cmd_diff)
 

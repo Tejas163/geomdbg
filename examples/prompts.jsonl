@@ -1,40 +1,40 @@
-{"prompt_id":"geo_01","prompt":"Capital of Karnataka: "}
-{"prompt_id":"geo_02","prompt":"Capital of France: "}
-{"prompt_id":"geo_03","prompt":"Capital of Japan: "}
-{"prompt_id":"geo_04","prompt":"Capital of Canada: "}
-{"prompt_id":"geo_05","prompt":"Largest planet in the Solar System: "}
-{"prompt_id":"geo_06","prompt":"Earth's natural satellite: "}
-{"prompt_id":"geo_07","prompt":"The Sahara Desert is primarily in which continent? "}
-{"prompt_id":"geo_08","prompt":"The Great Barrier Reef is off the coast of: "}
-{"prompt_id":"math_01","prompt":"2 + 2 = "}
-{"prompt_id":"math_02","prompt":"17 + 25 = "}
-{"prompt_id":"math_03","prompt":"9 * 7 = "}
-{"prompt_id":"math_04","prompt":"144 / 12 = "}
-{"prompt_id":"math_05","prompt":"15 - 8 = "}
-{"prompt_id":"math_06","prompt":"2 ** 5 = "}
-{"prompt_id":"math_07","prompt":"Square root of 81 = "}
-{"prompt_id":"math_08","prompt":"12 percent of 50 = "}
-{"prompt_id":"science_01","prompt":"Chemical formula for water: "}
-{"prompt_id":"science_02","prompt":"The Red Planet is: "}
-{"prompt_id":"science_03","prompt":"The star at the center of our Solar System is the "}
-{"prompt_id":"science_04","prompt":"At sea level, water boils at (C): "}
-{"prompt_id":"science_05","prompt":"A neutral solution has pH "}
-{"prompt_id":"science_06","prompt":"The chemical symbol O stands for "}
-{"prompt_id":"science_07","prompt":"The SI unit of force is the "}
-{"prompt_id":"science_08","prompt":"Plants absorb which gas during photosynthesis? "}
-{"prompt_id":"code_01","prompt":"In Python, len([4, 5, 6]) returns "}
-{"prompt_id":"code_02","prompt":"In Python, 3 * 4 returns "}
-{"prompt_id":"code_03","prompt":"In Python, bool([]) returns "}
-{"prompt_id":"code_04","prompt":"In Python, sorted([3, 1, 2]) returns "}
-{"prompt_id":"code_05","prompt":"In Python, 'abc'.upper() returns "}
-{"prompt_id":"code_06","prompt":"In Python, 10 // 3 returns "}
-{"prompt_id":"code_07","prompt":"In Python, sum([2, 3, 4]) returns "}
-{"prompt_id":"code_08","prompt":"In Python, len('hello') returns "}
-{"prompt_id":"language_01","prompt":"The plural of 'child' is "}
-{"prompt_id":"language_02","prompt":"The past tense of 'go' is "}
-{"prompt_id":"language_03","prompt":"The opposite of 'hot' is "}
-{"prompt_id":"language_04","prompt":"A synonym for 'rapid' is "}
-{"prompt_id":"language_05","prompt":"The word 'cat' has "}
-{"prompt_id":"language_06","prompt":"The word 'book' has "}
-{"prompt_id":"language_07","prompt":"In the phrase 'bright light', the adjective is "}
-{"prompt_id":"language_08","prompt":"The comparative form of 'small' is "}
+{"prompt_id": "geo_01", "prompt": "Capital of Karnataka: ", "stratum": "geography"}
+{"prompt_id": "geo_02", "prompt": "Capital of France: ", "stratum": "geography"}
+{"prompt_id": "geo_03", "prompt": "Capital of Japan: ", "stratum": "geography"}
+{"prompt_id": "geo_04", "prompt": "Capital of Canada: ", "stratum": "geography"}
+{"prompt_id": "geo_05", "prompt": "Largest planet in the Solar System: ", "stratum": "geography"}
+{"prompt_id": "geo_06", "prompt": "Earth's natural satellite: ", "stratum": "geography"}
+{"prompt_id": "geo_07", "prompt": "The Sahara Desert is primarily in which continent? ", "stratum": "geography"}
+{"prompt_id": "geo_08", "prompt": "The Great Barrier Reef is off the coast of: ", "stratum": "geography"}
+{"prompt_id": "math_01", "prompt": "2 + 2 = ", "stratum": "math"}
+{"prompt_id": "math_02", "prompt": "17 + 25 = ", "stratum": "math"}
+{"prompt_id": "math_03", "prompt": "9 * 7 = ", "stratum": "math"}
+{"prompt_id": "math_04", "prompt": "144 / 12 = ", "stratum": "math"}
+{"prompt_id": "math_05", "prompt": "15 - 8 = ", "stratum": "math"}
+{"prompt_id": "math_06", "prompt": "2 ** 5 = ", "stratum": "math"}
+{"prompt_id": "math_07", "prompt": "Square root of 81 = ", "stratum": "math"}
+{"prompt_id": "math_08", "prompt": "12 percent of 50 = ", "stratum": "math"}
+{"prompt_id": "science_01", "prompt": "Chemical formula for water: ", "stratum": "science"}
+{"prompt_id": "science_02", "prompt": "The Red Planet is: ", "stratum": "science"}
+{"prompt_id": "science_03", "prompt": "The star at the center of our Solar System is the ", "stratum": "science"}
+{"prompt_id": "science_04", "prompt": "At sea level, water boils at (C): ", "stratum": "science"}
+{"prompt_id": "science_05", "prompt": "A neutral solution has pH ", "stratum": "science"}
+{"prompt_id": "science_06", "prompt": "The chemical symbol O stands for ", "stratum": "science"}
+{"prompt_id": "science_07", "prompt": "The SI unit of force is the ", "stratum": "science"}
+{"prompt_id": "science_08", "prompt": "Plants absorb which gas during photosynthesis? ", "stratum": "science"}
+{"prompt_id": "code_01", "prompt": "In Python, len([4, 5, 6]) returns ", "stratum": "code"}
+{"prompt_id": "code_02", "prompt": "In Python, 3 * 4 returns ", "stratum": "code"}
+{"prompt_id": "code_03", "prompt": "In Python, bool([]) returns ", "stratum": "code"}
+{"prompt_id": "code_04", "prompt": "In Python, sorted([3, 1, 2]) returns ", "stratum": "code"}
+{"prompt_id": "code_05", "prompt": "In Python, 'abc'.upper() returns ", "stratum": "code"}
+{"prompt_id": "code_06", "prompt": "In Python, 10 // 3 returns ", "stratum": "code"}
+{"prompt_id": "code_07", "prompt": "In Python, sum([2, 3, 4]) returns ", "stratum": "code"}
+{"prompt_id": "code_08", "prompt": "In Python, len('hello') returns ", "stratum": "code"}
+{"prompt_id": "language_01", "prompt": "The plural of 'child' is ", "stratum": "language"}
+{"prompt_id": "language_02", "prompt": "The past tense of 'go' is ", "stratum": "language"}
+{"prompt_id": "language_03", "prompt": "The opposite of 'hot' is ", "stratum": "language"}
+{"prompt_id": "language_04", "prompt": "A synonym for 'rapid' is ", "stratum": "language"}
+{"prompt_id": "language_05", "prompt": "The word 'cat' has ", "stratum": "language"}
+{"prompt_id": "language_06", "prompt": "The word 'book' has ", "stratum": "language"}
+{"prompt_id": "language_07", "prompt": "In the phrase 'bright light', the adjective is ", "stratum": "language"}
+{"prompt_id": "language_08", "prompt": "The comparative form of 'small' is ", "stratum": "language"}

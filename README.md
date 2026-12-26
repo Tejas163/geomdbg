@@ -38,8 +38,17 @@ geomdbg ablate `
 The included examples contain 40 matched prompts and pairs, balanced across
 geography, math, science, code, and language (8 examples per stratum). IDs use
 the stratum prefix, such as `math_01` or `code_04`. Ablation reports include
-`per_item_deltas` so results can be summarized by stratum instead of relying
-only on the aggregate ranking.
+`per_item_deltas` and `stratum_summaries` so results can be interpreted by group
+instead of relying only on the aggregate ranking. `pairs.jsonl` may provide an
+explicit `stratum` for each item; omitted labels are grouped as `unstratified`.
+Probe and ablation runs record provenance in `manifest.json` and an adjacent
+`.manifest.json` sidecar, respectively.
+
+Manifests capture the resolved model revision when available, tokenizer,
+padding, length, dtype, targets, capture mode, input-file SHA-256, geomdbg
+version, and PyTorch version. `diff` warns on incompatible capture mode,
+padding side, maximum length, or input hash; `--allow-mismatch` explicitly
+permits such comparisons while retaining the warning in the report.
 
 For example, summarize mean score changes by the item ID prefix:
 
@@ -100,6 +109,50 @@ geomdbg probe --model Qwen/Qwen2.5-0.5B --dtype float16 `
 geomdbg diff --ref runs\base-bf16 --cand runs\base-fp16 `
   --format json --out runs\precision-diff.json --strict
 ```
+
+## Offline CI/CD Gate Workflow
+
+Pre-cache the model and tokenizer in the CI image, then disable Hub network
+access before running the gate:
+
+```powershell
+$env:HF_HUB_OFFLINE = "1"
+```
+
+Use the BF16-versus-FP16 report above to measure precision-only drift on the
+same prompts and targets. Set per-target limits from that measured noise floor
+with a documented safety margin; these example values are illustrative:
+
+```json
+{
+  "model.layers.0.mlp": {"max_cosine_drift": 0.001},
+  "model.layers.0.self_attn": {"max_cosine_drift": 0.001}
+}
+```
+
+Save this as `thresholds.json`, capture the candidate with the same JSONL,
+targets, capture mode, and max length as the reference, then run:
+
+```powershell
+geomdbg diff --ref runs\reference --cand runs\candidate `
+  --strict --thresholds-file thresholds.json `
+  --format json --out runs\candidate-diff.json
+```
+
+The gate checks compatibility metadata by default; `--allow-mismatch` is an
+explicit override, and any compatibility warnings remain in the report.
+
+The JSON and Markdown reports retain unmatched and mismatched records rather
+than silently dropping them. Report counters include:
+
+- `missing_in_cand` and `missing_in_ref`
+- `shape_mismatch` and `dtype_mismatch`
+- `flag_counts` and the complete `flagged_diffs` list
+- compatibility warnings and unmatched-record counts
+
+Use `--thresholds-file` for calibrated per-target values and keep that file
+versioned alongside the precision baseline. In strict mode, mismatches and
+cross-check incompatibilities fail the gate unless `--allow-mismatch` is passed.
 
 ## View runs and reports
 
