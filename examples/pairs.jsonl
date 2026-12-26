@@ -1,0 +1,40 @@
+{"item_id":"geo_01","prompt":"Capital of Karnataka: ","completion":"Bengaluru"}
+{"item_id":"geo_02","prompt":"Capital of France: ","completion":"Paris"}
+{"item_id":"geo_03","prompt":"Capital of Japan: ","completion":"Tokyo"}
+{"item_id":"geo_04","prompt":"Capital of Canada: ","completion":"Ottawa"}
+{"item_id":"geo_05","prompt":"Largest planet in the Solar System: ","completion":"Jupiter"}
+{"item_id":"geo_06","prompt":"Earth's natural satellite: ","completion":"Moon"}
+{"item_id":"geo_07","prompt":"The Sahara Desert is primarily in which continent? ","completion":"Africa"}
+{"item_id":"geo_08","prompt":"The Great Barrier Reef is off the coast of: ","completion":"Australia"}
+{"item_id":"math_01","prompt":"2 + 2 = ","completion":"4"}
+{"item_id":"math_02","prompt":"17 + 25 = ","completion":"42"}
+{"item_id":"math_03","prompt":"9 * 7 = ","completion":"63"}
+{"item_id":"math_04","prompt":"144 / 12 = ","completion":"12"}
+{"item_id":"math_05","prompt":"15 - 8 = ","completion":"7"}
+{"item_id":"math_06","prompt":"2 ** 5 = ","completion":"32"}
+{"item_id":"math_07","prompt":"Square root of 81 = ","completion":"9"}
+{"item_id":"math_08","prompt":"12 percent of 50 = ","completion":"6"}
+{"item_id":"science_01","prompt":"Chemical formula for water: ","completion":"H2O"}
+{"item_id":"science_02","prompt":"The Red Planet is: ","completion":"Mars"}
+{"item_id":"science_03","prompt":"The star at the center of our Solar System is the ","completion":"Sun"}
+{"item_id":"science_04","prompt":"At sea level, water boils at (C): ","completion":"100"}
+{"item_id":"science_05","prompt":"A neutral solution has pH ","completion":"7"}
+{"item_id":"science_06","prompt":"The chemical symbol O stands for ","completion":"oxygen"}
+{"item_id":"science_07","prompt":"The SI unit of force is the ","completion":"newton"}
+{"item_id":"science_08","prompt":"Plants absorb which gas during photosynthesis? ","completion":"carbon dioxide"}
+{"item_id":"code_01","prompt":"In Python, len([4, 5, 6]) returns ","completion":"3"}
+{"item_id":"code_02","prompt":"In Python, 3 * 4 returns ","completion":"12"}
+{"item_id":"code_03","prompt":"In Python, bool([]) returns ","completion":"False"}
+{"item_id":"code_04","prompt":"In Python, sorted([3, 1, 2]) returns ","completion":"[1, 2, 3]"}
+{"item_id":"code_05","prompt":"In Python, 'abc'.upper() returns ","completion":"ABC"}
+{"item_id":"code_06","prompt":"In Python, 10 // 3 returns ","completion":"3"}
+{"item_id":"code_07","prompt":"In Python, sum([2, 3, 4]) returns ","completion":"9"}
+{"item_id":"code_08","prompt":"In Python, len('hello') returns ","completion":"5"}
+{"item_id":"language_01","prompt":"The plural of 'child' is ","completion":"children"}
+{"item_id":"language_02","prompt":"The past tense of 'go' is ","completion":"went"}
+{"item_id":"language_03","prompt":"The opposite of 'hot' is ","completion":"cold"}
+{"item_id":"language_04","prompt":"A synonym for 'rapid' is ","completion":"fast"}
+{"item_id":"language_05","prompt":"The word 'cat' has ","completion":"3"}
+{"item_id":"language_06","prompt":"The word 'book' has ","completion":"4"}
+{"item_id":"language_07","prompt":"In the phrase 'bright light', the adjective is ","completion":"bright"}
+{"item_id":"language_08","prompt":"The comparative form of 'small' is ","completion":"smaller"}
