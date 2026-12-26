@@ -41,6 +41,22 @@ the stratum prefix, such as `math_01` or `code_04`. Ablation reports include
 `per_item_deltas` so results can be summarized by stratum instead of relying
 only on the aggregate ranking.
 
+For example, summarize mean score changes by the item ID prefix:
+
+```python
+import json
+from collections import defaultdict
+from pathlib import Path
+
+for result in json.loads(Path("runs/qwen-ablation.json").read_text()):
+    groups = defaultdict(list)
+    for item_id, delta in result["per_item_deltas"].items():
+        groups[item_id.split("_", 1)[0]].append(delta)
+    print(result["intervention_id"])
+    for stratum, deltas in sorted(groups.items()):
+        print(stratum, sum(deltas) / len(deltas))
+```
+
 ## Compare checkpoints
 
 Capture the same prompts from each checkpoint, then diff the resulting runs:
@@ -67,6 +83,23 @@ task-score drop. Compare matched prompts, targets, capture modes, and compatible
 module shapes. A base-versus-specialized checkpoint comparison measures
 specialization drift, not quantization noise; use two precisions of the same
 checkpoint to calibrate a precision-only baseline.
+
+For a BF16-versus-FP16 control on the same prompts and targets:
+
+```powershell
+geomdbg probe --model Qwen/Qwen2.5-0.5B --dtype bfloat16 `
+  --prompts examples\prompts.jsonl `
+  --targets model.layers.0.mlp,model.layers.0.self_attn `
+  --out runs\base-bf16
+
+geomdbg probe --model Qwen/Qwen2.5-0.5B --dtype float16 `
+  --prompts examples\prompts.jsonl `
+  --targets model.layers.0.mlp,model.layers.0.self_attn `
+  --out runs\base-fp16
+
+geomdbg diff --ref runs\base-bf16 --cand runs\base-fp16 `
+  --format json --out runs\precision-diff.json --strict
+```
 
 ## View runs and reports
 
